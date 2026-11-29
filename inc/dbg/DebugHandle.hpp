@@ -2,9 +2,11 @@
 
 #include "dbg/FmtConverter.hpp"
 #include "dbg/FmtStream.hpp"
+#include "dbg/LogFormatType.hpp"
 #include "dbg/LogString.hpp"
 #include "dbg/Sinks.hpp"
 #include "dbg/ThreadMap.hpp"
+#include <cstddef>
 #include <memory>
 #include <thread>
 
@@ -33,18 +35,20 @@ namespace dbg {
         const FmtConverter& getConverter() { return mcvt; }
         const LogString& getLogString() { return mlstr; }
 
-        void render(const FmtStream& pStream, const LogStringInfo& info)
+        template <std::size_t N>
+        void setNewLogString(const std::array<LogFormat, N>& pformats)
         {
-            msinks.render(
-                mlstr.asString(
-                    info, mthreadMap.getThreadInfo(std::this_thread::get_id())),
-                pStream);
+            mlstr.setNew(pformats);
         }
 
-        void renderNoInfo(const FmtStream& pStream)
+        void render(const FmtStream& pStream, const LogStringInfo& info)
         {
-            msinks.render(std::string(), pStream);
+            auto lfs = mlstr.asFormat(pStream, info,
+                mthreadMap.getThreadInfo(std::this_thread::get_id()));
+            msinks.render(lfs);
         }
+
+        void renderNoInfo(const FmtStream& pStream) { msinks.render(pStream); }
 
         template <typename T>
         void registerType(const std::function<FmtStream(const T&)>& fn)

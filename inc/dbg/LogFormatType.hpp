@@ -9,30 +9,36 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
+#include <variant>
 namespace dbg {
-    enum class LogFormatType {
+    enum class LogFmt {
+        Thread,
+        SourceFile,
+        IsoTime,
+        FnName,
+        LineNo,
+        Msg,
 
-        THREAD,
+        TimeYYYY,
+        TimeMM,
+        TimeDD,
 
-        SOURCE_FILENAME,
-        LINE_NUMBER,
-        FUNCTION_NAME,
-
-        TIME_DAY_NUM,
-        TIME_MON_NUM,
-        TIME_YEAR_FULL,
-        TIME_HH,
-        TIME_MM,
-        TIME_SS,
-        TIME_MS,
-
-        TIME_DEFAULT,
+        TimeHH,
+        Timemm,
+        TimeSS,
+        TimeMS,
     };
 
-    inline std::optional<std::string> logFormatTypeAsString(
-        const LogFormatType ptype, const SysClk::time_point& pt,
-        const SrcLoc& sloc, const ThreadInfo* tinfo)
+    using LogFormat = std::variant<LogFmt, std::string_view>;
+
+    template <typename T>
+    concept LogFormatType = std::is_convertible_v<T, LogFormat>;
+
+    inline std::optional<std::string> logFormatTypeAsString(const LogFmt ptype,
+        const SysClk::time_point& pt, const SrcLoc& sloc,
+        const ThreadInfo* tinfo)
     {
         using namespace std::chrono;
         std::stringstream ss;
@@ -45,7 +51,7 @@ namespace dbg {
         ss << std::setfill('0') << std::setw(2);
 
         switch (ptype) {
-        case LogFormatType::THREAD:
+        case LogFmt::Thread:
             ss << std::setw(0);
             if (tinfo != nullptr) {
                 ss << tinfo->name;
@@ -53,35 +59,35 @@ namespace dbg {
                 ss << std::this_thread::get_id();
             }
             break;
-        case LogFormatType::SOURCE_FILENAME:
+        case LogFmt::SourceFile:
             return sloc.filename;
-        case LogFormatType::LINE_NUMBER:
+        case LogFmt::LineNo:
             return std::to_string(sloc.lineno);
-        case LogFormatType::FUNCTION_NAME:
+        case LogFmt::FnName:
             return sloc.functionName;
-        case LogFormatType::TIME_DAY_NUM:
+        case LogFmt::TimeDD:
             ss << date.day();
             break;
-        case LogFormatType::TIME_MON_NUM:
+        case LogFmt::TimeMM:
             ss << date.month();
             break;
-        case LogFormatType::TIME_YEAR_FULL:
+        case LogFmt::TimeYYYY:
             ss << std::setw(4) << date.year();
             break;
-        case LogFormatType::TIME_HH:
+        case LogFmt::TimeHH:
             ss << time.hours().count();
             break;
-        case LogFormatType::TIME_MM:
+        case LogFmt::Timemm:
             ss << time.minutes().count();
             break;
-        case LogFormatType::TIME_SS:
+        case LogFmt::TimeSS:
             ss << time.seconds().count();
             break;
-        case LogFormatType::TIME_MS:
+        case LogFmt::TimeMS:
             ss << std::setw(3)
                << duration_cast<milliseconds>(time.subseconds()).count();
             break;
-        case LogFormatType::TIME_DEFAULT:
+        case LogFmt::IsoTime:
             ss << std::format("{:%F %T}", now_millis);
             break;
         default:

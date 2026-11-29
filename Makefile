@@ -44,7 +44,8 @@ run:
 
 format:
 	@echo "Formatting headers in $(INCDIR)/..."
-	find $(INCDIR)/ -type f \( $(FMT_EXTENSIONS) \) -exec $(FORMATTER) -i {} +
+	find $(INCDIR)/ -type f \( $(FMT_EXTENSIONS) \) \
+		! -name '*.gen.hpp' -exec $(FORMATTER) -i {} +
 	@echo "Formatting complete!"
 
 debug:

@@ -1,5 +1,15 @@
 #pragma once
 
+#if __cplusplus < 202002L
+    #error "dbglog needs C++ 20 or later to work."
+#endif
+
+#if defined(__clang__) || defined(__GNUG__)
+    #define COMPILER_SUPPORTED
+#else
+    #error "dbglog currently only supports clang++ and g++."
+#endif
+
 #include "dbg/DebugHandle.hpp"
 #include "dbg/FixedFmtString.hpp"
 #include "dbg/FmtStream.hpp"

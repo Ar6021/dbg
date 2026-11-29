@@ -27,34 +27,38 @@ namespace dbg {
     {
         std::size_t pos = 0;
         while ((pos = pCur.find_first_of("{}")) != std::string_view::npos) {
-            char ch = pCur[pos];
-            if (ch == '{') {
-                if (pos > 0 && pStream) {
+
+            if (pos > 0) {
+                if (pStream) {
                     pStream->get() << pCur.substr(0, pos);
                 }
-                char ch1 = pCur[pos + 1]; // WILL WORK!
+                pCur.remove_prefix(pos);
+            }
+
+            char ch = pCur[0];
+            char ch1 = pCur[1]; // WILL WORK!
+            if (ch == '{') {
                 if (ch1 == '}') {
-                    pCur.remove_prefix(pos + 2);
+                    pCur.remove_prefix(2);
                     return PlaceholderStatus::FOUND_PLACEHOLDER;
                 } else if (ch1 == '{') {
                     // escape open curly
                     if (pStream) {
                         pStream->get() << '{';
                     }
-                    pCur.remove_prefix(pos + 2);
+                    pCur.remove_prefix(2);
                 } else {
-                    //
-                    pCur.remove_prefix(pos + 2);
+                    pCur.remove_prefix(1);
                     return PlaceholderStatus::CLOSING_BRACE_NOT_FOUND;
                 }
-            } else if (ch == '}') {
-                if (pCur[pos + 1] == '}') {
+            } else { // ch == '}'
+                if (ch1 == '}') {
+                    // escape close curly
                     if (pStream) {
                         pStream->get() << '}';
                     }
-                    pCur.remove_prefix(pos + 2);
+                    pCur.remove_prefix(2);
                 } else {
-                    pCur.remove_prefix(pos);
                     return PlaceholderStatus::OPENING_BRACE_NOT_FOUND;
                 }
             }

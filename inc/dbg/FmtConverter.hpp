@@ -2,6 +2,7 @@
 
 #include "dbg/FmtStream.hpp"
 #include "dbg/FmtUtils.hpp"
+#include "dbg/pfr.hpp"
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -62,6 +63,8 @@ namespace dbg {
             const void* p = std::addressof(obj);
             if (fn) {
                 return fn(p);
+            } else if (Aggregate<T>) {
+                return (FmtStream() << "<unreg>" << aggToString(obj));
             } else {
                 return fallback(typeid(Clean), p);
             }

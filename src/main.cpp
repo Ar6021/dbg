@@ -1,8 +1,14 @@
 #include "dbg/dbg.hpp"
+#include <vector>
+
+struct Nested {
+    std::vector<int> a{1, 2, 3};
+};
 
 struct Arbitrary {
     int num1;
     int num2;
+    Nested nest;
 };
 
 struct Vector3D {

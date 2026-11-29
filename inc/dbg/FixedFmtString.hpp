@@ -30,13 +30,13 @@ namespace dbg {
         consteval void copy_trunc(char (&dst)[FMT_MAX_NAME], const char* src)
         {
             std::size_t i = 0;
-            while (src[i] != 0 && i < FMT_MAX_NAME) {
+            while (src[i] != 0 && i < FMT_MAX_NAME - 1) {
                 dst[i] = src[i];
                 i++;
             }
             if (src[i] != 0) {
 #ifndef REMOVE_EXPERIMENTAL
-                static_assert("Overflow of name in NTTP!");
+                throw "Overflow of name in NTTP!";
 #endif // !REMOVE_EXPERIMENTAL
                 dst[i - 3] = '.';
                 dst[i - 2] = '.';

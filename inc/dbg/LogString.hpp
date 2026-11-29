@@ -1,26 +1,75 @@
 #pragma once
 
-#include "dbg/FixedString.hpp"
+#include "dbg/FmtStream.hpp"
 #include "dbg/LogFormatType.hpp"
-#include "dbg/SrcLoc.hpp"
-#include "dbg/ThreadInfo.hpp"
 #include "dbg/defs.hpp"
 
-#include <string>
-#include <type_traits>
+#include <array>
+#include <cstddef>
+#include <memory>
+#include <string_view>
 #include <utility>
 #include <variant>
 
 namespace dbg {
 
-    using LogStringFormat = std::variant<LogFormatType, std::string>;
+    namespace inner {
+        struct LogFormatStat {
+            int msgCount;
+            int msgIndex;
+            int msgRIndex;
+        };
 
-    template <typename T>
-    concept IsLogFormatType
-        = std::same_as<std::remove_cvref_t<T>, LogFormatType>;
+        template <std::size_t N>
+        consteval LogFormatStat logFormatStats(
+            const std::array<LogFormat, N>& formats)
+        {
+            LogFormatStat stat { };
+            auto index = 0;
+            for (const auto& f : formats) {
+                std::visit(Overloaded {
+                               [&](LogFmt fmt) {
+                                   if (fmt == LogFmt::Msg) {
+                                       stat.msgCount++;
+                                       stat.msgIndex = index;
+                                       stat.msgRIndex
+                                           = formats.size() - index - 1;
+                                   }
+                               },
+                               [](std::string_view sv) { },
+                           },
+                    f);
+                index++;
+            }
+            return stat;
+        }
+    } // namespace inner
 
-    template <typename T>
-    concept LogFormatOrFixedString = IsLogFormatType<T> || IsFixedString<T>;
+    template <LogFormatType... Args>
+    consteval std::array<LogFormat, sizeof...(Args)> createLogString(
+        Args&&... args)
+    {
+        std::array<LogFormat, sizeof...(Args)> formats { std::forward<Args>(
+            args)... };
+
+        auto [msgCount, _, msgRIndex] = inner::logFormatStats(formats);
+
+        if (msgCount != 1) {
+            throw "Need exactly ONE (1) message (LogFmt::Msg) format specifier";
+        }
+        if (msgRIndex != 0) {
+            throw "Message (LogFmt::Msg) must be the last format specifier.";
+        }
+
+        return formats;
+    }
+
+    consteval auto createDefaultLogString()
+    {
+        return createLogString("[", LogFmt::IsoTime, "] @ ", LogFmt::FnName,
+            " >> ", LogFmt::SourceFile, ":", LogFmt::LineNo, " => ",
+            LogFmt::Msg);
+    }
 
     struct LogStringInfo {
         SrcLoc loc;
@@ -28,86 +77,52 @@ namespace dbg {
     };
 
     class LogString {
-    public:
-        using FmtVec = std::vector<LogStringFormat>;
-
     private:
-        template <auto V> static consteval LogStringFormat m_sanitize()
-        {
-            if constexpr (IsFixedString<decltype(V)>) {
-                return LogStringFormat(std::in_place_type<std::string>, V.data);
-            } else {
-                return LogStringFormat(std::in_place_type<LogFormatType>, V);
-            }
-        }
-        static void m_defaultFill(FmtVec& v)
-        {
-            v.reserve(9);
-            v.emplace_back(std::in_place_type<std::string>, "[");
-            v.emplace_back(
-                std::in_place_type<LogFormatType>, LogFormatType::TIME_DEFAULT);
-            v.emplace_back(std::in_place_type<std::string>, "] @ ");
-            v.emplace_back(std::in_place_type<LogFormatType>,
-                LogFormatType::FUNCTION_NAME);
-            v.emplace_back(std::in_place_type<std::string>, " >> ");
-            v.emplace_back(std::in_place_type<LogFormatType>,
-                LogFormatType::SOURCE_FILENAME);
-            v.emplace_back(std::in_place_type<std::string>, ":");
-            v.emplace_back(
-                std::in_place_type<LogFormatType>, LogFormatType::LINE_NUMBER);
-            v.emplace_back(std::in_place_type<std::string>, " => ");
-        }
-        template <auto... Us> static FmtVec m_build()
-        {
-            FmtVec v;
-            if constexpr (sizeof...(Us) == 0) {
-                m_defaultFill(v);
-            } else {
-                v.reserve(sizeof...(Us));
-                (v.push_back(m_sanitize<Us>()), ...);
-            }
-            return v;
-        }
-
-        FmtVec mfmt;
+        using fmtlist = std::vector<LogFormat>;
+        using ptrfmtlist = std::shared_ptr<fmtlist>;
+        ptrfmtlist mformats;
 
     public:
-        LogString() { m_defaultFill(mfmt); }
-
-        template <auto... Vs>
-            requires(LogFormatOrFixedString<decltype(Vs)> && ...)
-        void set()
+        LogString()
         {
-            mfmt.assign({ m_sanitize<Vs>()... });
+            auto res = createDefaultLogString();
+            fmtlist lst { res.begin(), res.end() };
+            mformats = std::make_shared<fmtlist>(lst);
         }
 
-        void setDefault()
+        ptrfmtlist getCurrent() const { return mformats; }
+
+        void setNew(const ptrfmtlist& pformats) { mformats = pformats; }
+
+        template <std::size_t N>
+        void setNew(const std::array<LogFormat, N>& pformats)
         {
-            FmtVec().swap(mfmt);
-            m_defaultFill(mfmt);
+            fmtlist lst { pformats.begin(), pformats.end() };
+            mformats = std::make_shared<fmtlist>(lst);
         }
 
-        const FmtVec& getFormat() const noexcept { return mfmt; }
-
-        std::string asString(
-            const LogStringInfo& lsi, const ThreadInfo* tinfo) const noexcept
+        FmtStream asFormat(const FmtStream& msg, const LogStringInfo& lsi,
+            const ThreadInfo* tinfo) const noexcept
         {
-            std::string str;
-            for (auto& f : mfmt) {
-                std::visit(
-                    [&str, &lsi, &tinfo](auto& val) {
-                        using T = std::decay_t<decltype(val)>;
-                        if constexpr (std::is_same_v<T, std::string>) {
-                            str += val;
-                        } else {
-                            auto s = logFormatTypeAsString(
-                                val, lsi.pt, lsi.loc, tinfo);
-                            str += s.value_or("(null)");
-                        }
-                    },
+            FmtStream fs;
+
+            for (const auto& f : *mformats) {
+                std::visit(Overloaded {
+                               [&](std::string_view sv) { fs << sv; },
+                               [&](LogFmt lf) {
+                                   if (lf == LogFmt::Msg) {
+                                       fs << msg;
+                                   } else {
+                                       auto s = logFormatTypeAsString(
+                                           lf, lsi.pt, lsi.loc, tinfo);
+                                       fs << s.value_or("(null)");
+                                   }
+                               },
+                           },
                     f);
             }
-            return str;
+
+            return fs;
         }
     };
 }
