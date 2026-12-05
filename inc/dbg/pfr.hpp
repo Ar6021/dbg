@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dbg/defs.hpp"
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <ranges>
@@ -180,9 +182,7 @@ namespace dbg {
                     ...);
             }(std::make_index_sequence<names.size()> { });
             oss << " }";
-        } else if constexpr (requires(std::ostringstream& os, const T& val) {
-                                 os << val;
-                             }) {
+        } else if constexpr (OStringStreamable<T>) {
             oss << v;
         } else {
             static_assert(!std::is_same_v<T, T>,

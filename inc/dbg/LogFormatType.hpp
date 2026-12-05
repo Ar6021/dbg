@@ -5,6 +5,7 @@
 #include "dbg/defs.hpp"
 #include <bits/chrono.h>
 #include <chrono>
+#include <format>
 #include <iomanip>
 #include <optional>
 #include <sstream>

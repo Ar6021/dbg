@@ -12,6 +12,15 @@
 #endif
 
 namespace dbg {
+
+    [[noreturn]]
+    void
+    Diagnostic_FixedFmtString_function_name_exceeds_FMT_MAX_NAME__raise_the_capacity();
+
+    [[noreturn]]
+    void
+    Diagnostic_FixedFmtString_file_name_exceeds_FMT_MAX_NAME__raise_the_capacity();
+
     template <std::size_t N> struct FixedFmtString {
         char fmt[N];
         std::uint32_t line;
@@ -23,10 +32,15 @@ namespace dbg {
             : line(loc.line())
         {
             std::ranges::copy_n(pFmt, N, fmt);
-            copy_trunc(filename, loc.file_name());
-            copy_trunc(function_name, loc.function_name());
+            copy_trunc<
+                &Diagnostic_FixedFmtString_file_name_exceeds_FMT_MAX_NAME__raise_the_capacity>(
+                filename, loc.file_name());
+            copy_trunc<
+                &Diagnostic_FixedFmtString_function_name_exceeds_FMT_MAX_NAME__raise_the_capacity>(
+                function_name, loc.function_name());
         }
 
+        template <auto OnOverflow>
         consteval void copy_trunc(char (&dst)[FMT_MAX_NAME], const char* src)
         {
             std::size_t i = 0;
@@ -36,11 +50,13 @@ namespace dbg {
             }
             if (src[i] != 0) {
 #ifndef REMOVE_EXPERIMENTAL
-                throw "Overflow of name in NTTP!";
+                OnOverflow();
 #endif // !REMOVE_EXPERIMENTAL
+                dst[i - 5] = '[';
+                dst[i - 4] = '.';
                 dst[i - 3] = '.';
                 dst[i - 2] = '.';
-                dst[i - 1] = '.';
+                dst[i - 1] = ']';
             }
             dst[i] = '\0';
         }

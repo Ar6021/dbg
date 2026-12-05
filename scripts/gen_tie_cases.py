@@ -5,11 +5,13 @@ DEFAULT_START = 1
 DEFAULT_END = 64
 DEFAULT_HEADER_PATH = "inc/dbg/pfr_ties.gen.hpp"
 
+ALLOWED_INCLUDE_HEADER_PATH = "inc/dbg/pfr.hpp"
+
 def format_as_header(headername: str, ties: list[str]) -> list[str]:
     src = [
         "#pragma once",
         "#ifndef DBGLOG_INTERNAL_PFR_TIES_NEEDED",
-        f"#error \"This header can only be used in {headername}\"",
+        f"#error \"This header can only be used in {ALLOWED_INCLUDE_HEADER_PATH}\"",
         "#endif // !DBGLOG_INTERNAL_PFR_TIES_NEEDED"
     ]
     src.append(f"#define DBGLOG_INTERNAL_PFR_TIES_COUNT {len(ties)}")

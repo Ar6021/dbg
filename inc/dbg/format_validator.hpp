@@ -5,6 +5,9 @@
 #include "dbg/FmtStream.hpp"
 #include <cstddef>
 #include <functional>
+#include <optional>
+#include <string_view>
+#include <utility>
 namespace dbg {
     enum class PlaceholderStatus {
         NO_PLACEHOLDER = -1,
@@ -65,7 +68,13 @@ namespace dbg {
         }
 
         if (pStream) {
-            pStream->get() << pCur;
+            // again, pCur is guaranteed to have NUL at the end
+            // WE DON'T NEED an extra pCur.ends_with('\0') check!!
+            // if just 1 character, it's already the NUL, move on
+            if (pCur.length() > 1) {
+                pCur.remove_suffix(1);
+                pStream->get() << pCur;
+            }
         }
 
         return PlaceholderStatus::NO_PLACEHOLDER;
@@ -86,6 +95,19 @@ namespace dbg {
             res.placeholderCount += 1;
         }
         return res;
+    }
+
+    namespace inner {
+        template<typename T>
+        constexpr void streamArg(FmtStream& pStream, T&& arg) {
+            if constexpr (FmtStreamableExclusive<T>) {
+                pStream << std::forward<T>(arg);
+            }
+            else {
+                globalDebugHandle->getConverter().toStream(
+                        pStream, std::forward<T>(arg));
+            }
+        }
     }
 
     template <FixedFmtString Fmt, typename... Args>
@@ -110,12 +132,7 @@ namespace dbg {
         (
             [&]<typename T>(T&& arg) {
                 consumeUntilPlaceholder(cur, OptStream { pStream });
-                if constexpr (FmtStreamable<T>) {
-                    pStream << std::forward<T>(arg);
-                } else {
-                    pStream << globalDebugHandle->getConverter().toStream(
-                        std::forward<T>(arg));
-                }
+                inner::streamArg(pStream, std::forward<T>(arg));
             }(std::forward<Args>(pArgs)),
             ...);
 
@@ -128,12 +145,7 @@ namespace dbg {
     {
         (
             [&]<typename T>(T&& arg) {
-                if constexpr (FmtStreamable<T>) {
-                    pStream << std::forward<T>(arg);
-                } else {
-                    pStream << globalDebugHandle->getConverter().toStream(
-                        std::forward<T>(arg));
-                }
+                inner::streamArg(pStream, std::forward<T>(arg));
             }(std::forward<Args>(pArgs)),
             ...);
     }

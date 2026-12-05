@@ -52,25 +52,25 @@ namespace dbg {
 
 #ifndef dbgprintf
     #ifndef DBG_NDEBUG
-        #define dbgprintf(fmt, ...) (dbg::printf<fmt>(__VA_ARGS__))
+        #define dbgprintf(FMT, ...) (dbg::printf<FMT>(__VA_ARGS__))
     #else
-        #define dbgprintf(fmt, ...)
+        #define dbgprintf(FMT, ...)
     #endif // !DBG_NDEBUG
 #endif // !dbgprintf
 
 #ifndef dbgfmt
     #ifndef DBG_NDEBUG
-        #define dbgfmt(fmt, stream, ...)                                       \
-            (dbg::fmt<fmt>(stream __VA_OPT__(, ) __VA_ARGS__))
+        #define dbgfmt(FMT, stream, ...)                                       \
+            (dbg::fmt<FMT>(stream __VA_OPT__(, ) __VA_ARGS__))
     #else
-        #define dbgfmt(fmt, stream, ...)
+        #define dbgfmt(FMT, stream, ...)
     #endif // !DBG_NDEBUG
 #endif // !dbgfmt
 
 #ifndef dbglogf
     #ifndef DBG_NDEBUG
-        #define dbglogf(fmt, ...) (dbg::logf<fmt>(__VA_ARGS__))
+        #define dbglogf(FMT, ...) (dbg::logf<FMT>(__VA_ARGS__))
     #else
-        #define dbglogf(fmt, ...)
+        #define dbglogf(FMT, ...)
     #endif // !DBG_NDEBUG
 #endif // !dbglogf

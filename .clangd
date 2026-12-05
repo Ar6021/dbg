@@ -7,11 +7,16 @@ CompileFlags:
 Style:
   QuotedHeaders: [ "src/.*", "inc/.*" ]
 
-Diagnostics:
-  UnusedIncludes: Strict
-
 Index:
   Background: Build
 
 Hover:
   ShowAKA: true
+
+Diagnostics:
+  UnusedIncludes: Strict
+  MissingIncludes: Strict
+  Includes:
+    AnalyzeAngledIncludes: true
+    IgnoreHeader:
+      - '.*\.gen\.hpp$'

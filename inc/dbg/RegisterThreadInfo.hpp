@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dbg/DebugHandle.hpp"
+#include <string>
 #include <thread>
 
 namespace dbg {

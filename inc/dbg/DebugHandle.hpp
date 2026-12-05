@@ -6,7 +6,9 @@
 #include "dbg/LogString.hpp"
 #include "dbg/Sinks.hpp"
 #include "dbg/ThreadMap.hpp"
+#include <array>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <thread>
 

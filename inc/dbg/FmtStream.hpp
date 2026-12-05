@@ -2,12 +2,11 @@
 
 #include "dbg/Style.hpp"
 #include "dbg/Text.hpp"
+#include "dbg/defs.hpp"
+#include <concepts>
 #include <sstream>
+#include <type_traits>
 #include <vector>
-
-template <typename T>
-concept OStringStreamable
-    = requires(std::ostringstream& pOss, const T& pVal) { pOss << pVal; };
 
 namespace dbg {
     class FmtStream {
@@ -46,6 +45,11 @@ namespace dbg {
     };
 
     template <typename T>
-    concept FmtStreamable = OStringStreamable<T> || std::same_as<T, FmtStream>
-        || std::same_as<T, Style>;
+    concept FmtStreamableExclusive
+        = std::same_as<std::remove_cvref_t<T>, FmtStream>
+        || std::same_as<std::remove_cvref_t<T>, Style>;
+
+    template <typename T>
+    concept FmtStreamable = OStringStreamable<std::remove_cvref_t<T>>
+        || FmtStreamableExclusive<T>;
 }

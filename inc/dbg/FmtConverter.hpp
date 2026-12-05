@@ -2,12 +2,16 @@
 
 #include "dbg/FmtStream.hpp"
 #include "dbg/FmtUtils.hpp"
+#include "dbg/Style.hpp"
+#include "dbg/defs.hpp"
 #include "dbg/pfr.hpp"
 #include <functional>
 #include <memory>
 #include <mutex>
 #include <shared_mutex>
+#include <type_traits>
 #include <typeindex>
+#include <unordered_map>
 
 namespace dbg {
     class FmtConverter {
@@ -37,9 +41,9 @@ namespace dbg {
         template <typename T>
         void registerType(const std::function<FmtStream(const T&)>& fn)
         {
-            using Clean = std::remove_cv_t<std::remove_reference_t<T>>;
-            // remove cv = 'const' , 'volatile'
-            // remove reference = & , &&
+            using Clean = std::remove_cvref_t<T>;
+            // remove cv _ = 'const' , 'volatile'
+            // remove _ ref = & , &&
 
             std::unique_lock lock(mmtx);
 
@@ -48,9 +52,10 @@ namespace dbg {
             };
         }
 
-        template <typename T> FmtStream toStream(const T& obj) const
+        template <typename T>
+        FmtStream& toStream(FmtStream& pStream, const T& obj) const
         {
-            using Clean = std::remove_cv_t<std::remove_reference_t<T>>;
+            using Clean = std::remove_cvref_t<T>;
             Fn fn;
             {
                 std::shared_lock lock(mmtx);
@@ -62,11 +67,17 @@ namespace dbg {
 
             const void* p = std::addressof(obj);
             if (fn) {
-                return fn(p);
-            } else if (Aggregate<T>) {
-                return (FmtStream() << "<unreg>" << aggToString(obj));
+                return (pStream << fn(p));
+            } else if constexpr (Aggregate<Clean>) {
+                return (pStream << "<unreg>" << aggToString(obj));
+            }
+            else if constexpr (OStringStreamable<Clean>) {
+                // whatever is streamable to ostringstream
+                // is also streamable to pStream!
+                return pStream << obj;
             } else {
-                return fallback(typeid(Clean), p);
+                // truly used in fallbacks!!
+                return (pStream << fallback(typeid(Clean), p));
             }
         }
     };

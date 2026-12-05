@@ -2,14 +2,20 @@
 
 #include "dbg/FmtStream.hpp"
 #include "dbg/LogFormatType.hpp"
+#include "dbg/SrcLoc.hpp"
+#include "dbg/ThreadInfo.hpp"
 #include "dbg/defs.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace dbg {
 
@@ -80,7 +86,7 @@ namespace dbg {
     private:
         using fmtlist = std::vector<LogFormat>;
         using ptrfmtlist = std::shared_ptr<fmtlist>;
-        ptrfmtlist mformats;
+        std::atomic<ptrfmtlist> mformats;
 
     public:
         LogString()
@@ -90,32 +96,39 @@ namespace dbg {
             mformats = std::make_shared<fmtlist>(lst);
         }
 
-        ptrfmtlist getCurrent() const { return mformats; }
+        ptrfmtlist getCurrent() const {
+            return mformats.load();
+        }
 
-        void setNew(const ptrfmtlist& pformats) { mformats = pformats; }
+        void setNew(const ptrfmtlist& pformats) {
+            mformats = std::move(pformats);
+        }
 
         template <std::size_t N>
         void setNew(const std::array<LogFormat, N>& pformats)
         {
-            fmtlist lst { pformats.begin(), pformats.end() };
-            mformats = std::make_shared<fmtlist>(lst);
+            mformats = std::make_shared<fmtlist>(pformats.begin(), pformats.end());
         }
 
         FmtStream asFormat(const FmtStream& msg, const LogStringInfo& lsi,
             const ThreadInfo* tinfo) const noexcept
         {
             FmtStream fs;
+            auto current = getCurrent();
 
-            for (const auto& f : *mformats) {
+            for (const auto& f : *current) {
                 std::visit(Overloaded {
                                [&](std::string_view sv) { fs << sv; },
                                [&](LogFmt lf) {
                                    if (lf == LogFmt::Msg) {
                                        fs << msg;
                                    } else {
-                                       auto s = logFormatTypeAsString(
+                                        std::optional<std::string> s = std::nullopt;
+                                        try {
+                                            s = logFormatTypeAsString(
                                            lf, lsi.pt, lsi.loc, tinfo);
-                                       fs << s.value_or("(null)");
+                                        } catch(...) {}
+                                        fs << s.value_or("(null)");
                                    }
                                },
                            },

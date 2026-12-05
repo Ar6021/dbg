@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <source_location>
+#include <sstream>
 
 namespace dbg {
     using StdSrcLoc = std::source_location;
@@ -12,4 +13,8 @@ namespace dbg {
     };
 
     template <class... Ts> Overloaded(Ts...) -> Overloaded<Ts...>;
+
+    template <typename T>
+    concept OStringStreamable
+        = requires(std::ostringstream& pOss, const T& pVal) { pOss << pVal; };
 }

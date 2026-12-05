@@ -1,6 +1,6 @@
 #pragma once
 #ifndef DBGLOG_INTERNAL_PFR_TIES_NEEDED
-#error "This header can only be used in inc/dbg/pfr_ties.gen.hpp"
+#error "This header can only be used in inc/dbg/pfr.hpp"
 #endif // !DBGLOG_INTERNAL_PFR_TIES_NEEDED
 #define DBGLOG_INTERNAL_PFR_TIES_COUNT 64
 #define DBGLOG_INTERNAL_PFR_TIES_COUNT_STR "64"
