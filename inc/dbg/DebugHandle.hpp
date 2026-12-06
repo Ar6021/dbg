@@ -6,6 +6,7 @@
 #include "dbg/LogString.hpp"
 #include "dbg/Sinks.hpp"
 #include "dbg/ThreadMap.hpp"
+
 #include <array>
 #include <cstddef>
 #include <functional>
@@ -24,11 +25,10 @@ namespace dbg {
         Sinks msinks;
         FmtConverter mcvt;
         LogString mlstr;
-        ThreadMap mthreadMap { ThreadMap::defaultThreadName };
+        ThreadMap mthreadMap{ThreadMap::defaultThreadName};
 
     public:
-        DebugHandle()
-        {
+        DebugHandle() {
             msinks.registerSink(predefined::defaultStdoutSinkWithClr);
         };
         ~DebugHandle() = default;
@@ -38,27 +38,26 @@ namespace dbg {
         const LogString& getLogString() { return mlstr; }
 
         template <std::size_t N>
-        void setNewLogString(const std::array<LogFormat, N>& pformats)
-        {
+        void setNewLogString(const std::array<LogFormat, N>& pformats) {
             mlstr.setNew(pformats);
         }
 
-        void render(const FmtStream& pStream, const LogStringInfo& info)
-        {
-            auto lfs = mlstr.asFormat(pStream, info,
-                mthreadMap.getThreadInfo(std::this_thread::get_id()));
+        void render(const FmtStream& pStream, const LogStringInfo& info) {
+            auto lfs = mlstr.asFormat(
+                pStream, info,
+                mthreadMap.getThreadInfo(std::this_thread::get_id())
+            );
             msinks.render(lfs);
         }
 
         void renderNoInfo(const FmtStream& pStream) { msinks.render(pStream); }
 
         template <typename T>
-        void registerType(const std::function<FmtStream(const T&)>& fn)
-        {
+        void registerType(const std::function<FmtStream(const T&)>& fn) {
             mcvt.registerType<T>(fn);
         }
     };
 
-    inline std::unique_ptr<DebugHandle> globalDebugHandle
-        = std::make_unique<DebugHandle>();
-}
+    inline std::unique_ptr<DebugHandle> globalDebugHandle =
+        std::make_unique<DebugHandle>();
+} // namespace dbg

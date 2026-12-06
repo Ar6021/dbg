@@ -1,6 +1,187 @@
-BasedOnStyle: WebKit
-NamespaceIndentation: All
-AlwaysBreakAfterDefinitionReturnType: None
-AlwaysBreakAfterReturnType: None
-IndentPPDirectives: BeforeHash
+Language: Cpp
+
+AccessModifierOffset: -4
+AlignAfterOpenBracket: false
+AlignArrayOfStructures: Right
+
+AlignConsecutiveAssignments: None
+AlignConsecutiveBitFields: Consecutive
+AlignConsecutiveDeclarations: None
+AlignConsecutiveMacros: Consecutive
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+  AcrossEmptyLines: false
+
+AlignEscapedNewlines: LeftWithLastLine
+
+AlignOperands: Align
+
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+
+AllowAllArgumentsOnNextLine: true
+AllowAllParametersOfDeclarationOnNextLine: true
+AllowBreakBeforeNoexceptSpecifier: OnlyWithParen
+
+AllowShortBlocksOnASingleLine: Empty
+AllowShortCaseExpressionOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+
+AllowShortCompoundRequirementOnASingleLine: true
+
+AllowShortEnumsOnASingleLine: false
+
+AllowShortFunctionsOnASingleLine:
+  Empty: true
+  Inline: true
+  Other: false
+
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+
+AllowShortLambdasOnASingleLine: Inline
+
+AllowShortLoopsOnASingleLine: true
+
+AllowShortNamespacesOnASingleLine: false
+
+AllowShortRecordOnASingleLine: EmptyAndAttached
+
+AlwaysBreakBeforeMultilineStrings: true
+
+BinPackLongBracedList: true
+
+BitFieldColonSpacing: Both
+
+# Stroustrup-style: attach everywhere, but else/catch on a new line
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: false
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterFunction: false
+  AfterNamespace: false
+  AfterStruct: false
+  AfterUnion: false
+  AfterExternBlock: false
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  IndentBraces: false
+
+ContinuationIndentWidth: 4
+
+BreakAdjacentStringLiterals: true
+
+BreakAfterAttributes: Leave
+
+BreakAfterOpenBracketBracedList: true
+BreakAfterOpenBracketFunction: true
+BreakAfterOpenBracketIf: true
+BreakAfterOpenBracketLoop: true
+BreakAfterOpenBracketSwitch: true
+BreakAfterReturnType: ExceptShortType
+
+BreakBeforeBinaryOperators: NonAssignment
+
+BreakBeforeCloseBracketBracedList: true
+BreakBeforeCloseBracketFunction: true
+BreakBeforeCloseBracketIf: true
+BreakBeforeCloseBracketLoop: true
+BreakBeforeCloseBracketSwitch: true
+BreakBeforeConceptDeclarations: Always
+BreakBeforeInlineASMColon: OnlyMultiline
+BreakBeforeReturnType: None
+BreakBeforeTemplateCloser: true
+BreakBeforeTernaryOperators: true
+
+# maybe useful in the future, for now keep it to Never
+# BreakBinaryOperations:
+#   PerOperator:
+#     - Operators: ["<<"]
+#       MinChainLength: 50
+BreakBinaryOperations: Never
+
+BreakConstructorInitializers: BeforeColon
+
+BreakFunctionDeclarationParameters: false
+BreakFunctionDefinitionParameters: false
+
+BreakInheritanceList: AfterComma
+
+BreakStringLiterals: true
+
+BreakTemplateDeclarations: Yes
+
 ColumnLimit: 80
+
+CompactNamespaces: false
+
+EmptyLineAfterAccessModifier: Never
+EmptyLineBeforeAccessModifier: LogicalBlock
+
+FixNamespaceComments: true
+
+IncludeBlocks: Regroup
+
+IndentCaseBlocks: false
+
+IndentCaseLabels: false
+
+IndentGotoLabels: NoIndent
+
+IndentPPDirectives: BeforeHash
+
+IndentRequiresClause: true
+
+IndentWidth: 4
+
+InsertBraces: true
+
+InsertNewlineAtEOF: true
+
+IntegerLiteralSeparator:
+  Hex: 2
+  HexMinDigitsInsert: 6
+  Decimal: 3
+  DecimalMinDigitsInsert: 7
+  Binary: 4
+
+NamespaceIndentation: All
+
+PackArguments:
+  BinPack: BinPack
+PackConstructorInitializers: BinPack
+PackParameters:
+  BinPack: BinPack
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+RemoveEmptyLinesInUnwrappedLines: true
+
+RequiresExpressionIndentation: OuterScope
+
+SortIncludes:
+  Enabled: true
+
+SpaceAfterCStyleCast: false
+SpaceAfterLogicalNot: false
+SpaceAfterOperatorKeyword: false
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeCaseColon: false
+SpaceBeforeCtorInitializerColon: true
+SpaceBeforeEnumUnderlyingTypeColon: true
+SpaceBeforeInheritanceColon: true
+SpaceBeforeParens: ControlStatements
+SpaceBeforeRangeBasedForLoopColon: true
+SpaceBeforeSquareBrackets: false
+SpaceInEmptyBraces: Block
+SpacesInAngles: Never
+SpacesInSquareBrackets: false
+
+MaxEmptyLinesToKeep: 2
+
+TabWidth: 4

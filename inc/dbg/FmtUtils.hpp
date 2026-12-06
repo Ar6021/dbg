@@ -13,11 +13,10 @@
 #endif
 
 namespace dbg {
-    inline std::string getDemangledName(std::type_index pType)
-    {
+    inline std::string getDemangledName(std::type_index pType) {
 #if CXX_DEMANGLE_AVAIL == 1
         int status;
-        std::unique_ptr<char, void (*)(void*)> demangled {
+        std::unique_ptr<char, void (*)(void*)> demangled{
             abi::__cxa_demangle(pType.name(), nullptr, nullptr, &status),
             std::free
         };
@@ -28,4 +27,4 @@ namespace dbg {
         return std::string(pType.name());
 #endif
     }
-}
+} // namespace dbg

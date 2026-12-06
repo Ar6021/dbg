@@ -19,8 +19,7 @@
 
 namespace dbg {
     template <dbg::FixedFmtString Fmt, typename... Args>
-    void printf(Args&&... args)
-    {
+    void printf(Args&&... args) {
 #ifndef DBG_NDEBUG
         dbg::FmtStream fs;
         dbg::innerFormat<Fmt>(fs, std::forward<Args>(args)...);
@@ -29,26 +28,29 @@ namespace dbg {
     }
 
     template <dbg::FixedFmtString Fmt, typename... Args>
-    void logf(Args&&... args)
-    {
+    void logf(Args&&... args) {
 #ifndef DBG_NDEBUG
         dbg::FmtStream fs;
         dbg::innerFormat<Fmt>(fs, std::forward<Args>(args)...);
-        dbg::globalDebugHandle->render(fs,
-            { .loc = { .filename = Fmt.filename,
-                  .functionName = Fmt.function_name,
-                  .lineno = Fmt.line } });
+        dbg::globalDebugHandle->render(
+            fs, {
+                    .loc = {
+                            .filename = Fmt.filename,
+                            .functionName = Fmt.function_name,
+                            .lineno = Fmt.line
+                    }
+        }
+        );
 #endif // !DBG_NDEBUG
     }
 
     template <dbg::FixedFmtString Fmt, typename... Args>
-    void fmt(dbg::FmtStream& stream, Args&&... args)
-    {
+    void fmt(dbg::FmtStream& stream, Args&&... args) {
 #ifndef DBG_NDEBUG
         dbg::innerFormat<Fmt>(stream, std::forward<Args>(args)...);
 #endif // !DBG_NDEBUG
     }
-}
+} // namespace dbg
 
 #ifndef dbgprintf
     #ifndef DBG_NDEBUG
@@ -56,16 +58,16 @@ namespace dbg {
     #else
         #define dbgprintf(FMT, ...)
     #endif // !DBG_NDEBUG
-#endif // !dbgprintf
+#endif     // !dbgprintf
 
 #ifndef dbgfmt
     #ifndef DBG_NDEBUG
-        #define dbgfmt(FMT, stream, ...)                                       \
+        #define dbgfmt(FMT, stream, ...)                       \
             (dbg::fmt<FMT>(stream __VA_OPT__(, ) __VA_ARGS__))
     #else
         #define dbgfmt(FMT, stream, ...)
     #endif // !DBG_NDEBUG
-#endif // !dbgfmt
+#endif     // !dbgfmt
 
 #ifndef dbglogf
     #ifndef DBG_NDEBUG
@@ -73,4 +75,4 @@ namespace dbg {
     #else
         #define dbglogf(FMT, ...)
     #endif // !DBG_NDEBUG
-#endif // !dbglogf
+#endif     // !dbglogf

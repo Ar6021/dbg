@@ -3,6 +3,7 @@
 #include "dbg/FmtStream.hpp"
 #include "dbg/Style.hpp"
 #include "dbg/defs.hpp"
+
 #include <cstddef>
 #include <functional>
 #include <iostream>
@@ -32,8 +33,7 @@ namespace dbg {
         Sinks(Sinks&&) = delete;
         ~Sinks() = default;
 
-        bool registerSink(std::function<void(const FmtStream&)> pFn)
-        {
+        bool registerSink(std::function<void(const FmtStream&)> pFn) {
             if (!pFn) {
                 return false; // uhh... why?
             }
@@ -53,14 +53,12 @@ namespace dbg {
             return true;
         }
 
-        std::size_t sinkCount() const noexcept
-        {
+        std::size_t sinkCount() const noexcept {
             std::shared_lock lock(listMtx);
             return sinkData.size();
         }
 
-        bool render(const FmtStream& pStream) const
-        {
+        bool render(const FmtStream& pStream) const {
             if (inRender) {
                 return false;
                 // there's something genuinely wrong with you...
@@ -84,26 +82,25 @@ namespace dbg {
             return properRender;
         }
     };
-}
+} // namespace dbg
 
 namespace dbg::predefined {
-    inline void defaultStdoutSinkWithClr(const FmtStream& pStream)
-    {
+    inline void defaultStdoutSinkWithClr(const FmtStream& pStream) {
         std::string line{};
         for (const auto& item : pStream.data()) {
-            std::visit(Overloaded {
+            std::visit(
+                Overloaded{
                     [&line](dbg::Style style) {
                         auto fmtStr = styleToANSI(style);
                         if (fmtStr.has_value()) {
                             line += fmtStr.value();
                         }
                     },
-                    [&line](const std::string& s) {
-                        line += s;
-                    }
+                    [&line](const std::string& s) { line += s; }
                 },
-                item);
+                item
+            );
         }
         std::cout.write(line.data(), line.size());
     }
-}
+} // namespace dbg::predefined

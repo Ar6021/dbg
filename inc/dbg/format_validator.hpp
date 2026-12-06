@@ -3,6 +3,7 @@
 #include "dbg/DebugHandle.hpp"
 #include "dbg/FixedFmtString.hpp"
 #include "dbg/FmtStream.hpp"
+
 #include <cstddef>
 #include <functional>
 #include <optional>
@@ -25,9 +26,8 @@ namespace dbg {
         std::size_t placeholderCount = 0;
     };
 
-    constexpr PlaceholderStatus consumeUntilPlaceholder(
-        std::string_view& pCur, OptStream pStream)
-    {
+    constexpr PlaceholderStatus
+    consumeUntilPlaceholder(std::string_view& pCur, OptStream pStream) {
         std::size_t pos = 0;
         while ((pos = pCur.find_first_of("{}")) != std::string_view::npos) {
 
@@ -44,24 +44,28 @@ namespace dbg {
                 if (ch1 == '}') {
                     pCur.remove_prefix(2);
                     return PlaceholderStatus::FOUND_PLACEHOLDER;
-                } else if (ch1 == '{') {
+                }
+                else if (ch1 == '{') {
                     // escape open curly
                     if (pStream) {
                         pStream->get() << '{';
                     }
                     pCur.remove_prefix(2);
-                } else {
+                }
+                else {
                     pCur.remove_prefix(1);
                     return PlaceholderStatus::CLOSING_BRACE_NOT_FOUND;
                 }
-            } else { // ch == '}'
+            }
+            else { // ch == '}'
                 if (ch1 == '}') {
                     // escape close curly
                     if (pStream) {
                         pStream->get() << '}';
                     }
                     pCur.remove_prefix(2);
-                } else {
+                }
+                else {
                     return PlaceholderStatus::OPENING_BRACE_NOT_FOUND;
                 }
             }
@@ -80,14 +84,16 @@ namespace dbg {
         return PlaceholderStatus::NO_PLACEHOLDER;
     }
 
-    template <FixedFmtString Fmt> consteval FmtValidationData validateFormat()
-    {
+    template <FixedFmtString Fmt>
+    consteval FmtValidationData validateFormat() {
         auto cur = Fmt.view();
-        FmtValidationData res { };
+        FmtValidationData res{};
 
         PlaceholderStatus s;
-        while ((s = consumeUntilPlaceholder(cur, std::nullopt))
-            != PlaceholderStatus::NO_PLACEHOLDER) {
+        while (
+            (s = consumeUntilPlaceholder(cur, std::nullopt))
+            != PlaceholderStatus::NO_PLACEHOLDER
+        ) {
             if (s != PlaceholderStatus::FOUND_PLACEHOLDER) {
                 res.status = s;
                 return res;
@@ -98,31 +104,39 @@ namespace dbg {
     }
 
     namespace inner {
-        template<typename T>
+        template <typename T>
         constexpr void streamArg(FmtStream& pStream, T&& arg) {
             if constexpr (FmtStreamableExclusive<T>) {
                 pStream << std::forward<T>(arg);
             }
             else {
                 globalDebugHandle->getConverter().toStream(
-                        pStream, std::forward<T>(arg));
+                    pStream, std::forward<T>(arg)
+                );
             }
         }
-    }
+    } // namespace inner
 
     template <FixedFmtString Fmt, typename... Args>
-    void innerFormat(FmtStream& pStream, Args&&... pArgs)
-    {
+    void innerFormat(FmtStream& pStream, Args&&... pArgs) {
         constexpr auto stat = validateFormat<Fmt>();
 
-        static_assert(stat.status != PlaceholderStatus::CLOSING_BRACE_NOT_FOUND,
-            "Closing Brace not found!");
-        static_assert(stat.status != PlaceholderStatus::OPENING_BRACE_NOT_FOUND,
-            "Opening Brace not found!");
-        static_assert(!(stat.placeholderCount < sizeof...(pArgs)),
-            "More arguments than placeholders!");
-        static_assert(!(stat.placeholderCount > sizeof...(pArgs)),
-            "More placeholders than arguments!");
+        static_assert(
+            stat.status != PlaceholderStatus::CLOSING_BRACE_NOT_FOUND,
+            "Closing Brace not found!"
+        );
+        static_assert(
+            stat.status != PlaceholderStatus::OPENING_BRACE_NOT_FOUND,
+            "Opening Brace not found!"
+        );
+        static_assert(
+            !(stat.placeholderCount < sizeof...(pArgs)),
+            "More arguments than placeholders!"
+        );
+        static_assert(
+            !(stat.placeholderCount > sizeof...(pArgs)),
+            "More placeholders than arguments!"
+        );
 
         auto cur = Fmt.view();
 
@@ -131,22 +145,21 @@ namespace dbg {
         // the build output just looks ugly for no reason... :/
         (
             [&]<typename T>(T&& arg) {
-                consumeUntilPlaceholder(cur, OptStream { pStream });
+                consumeUntilPlaceholder(cur, OptStream{pStream});
                 inner::streamArg(pStream, std::forward<T>(arg));
             }(std::forward<Args>(pArgs)),
             ...);
 
-        consumeUntilPlaceholder(cur, OptStream { pStream });
+        consumeUntilPlaceholder(cur, OptStream{pStream});
         // flush trailing literal text
     }
 
     template <typename... Args>
-    void mergeToFormat(FmtStream& pStream, Args&&... pArgs)
-    {
+    void mergeToFormat(FmtStream& pStream, Args&&... pArgs) {
         (
             [&]<typename T>(T&& arg) {
                 inner::streamArg(pStream, std::forward<T>(arg));
             }(std::forward<Args>(pArgs)),
             ...);
     }
-}
+} // namespace dbg

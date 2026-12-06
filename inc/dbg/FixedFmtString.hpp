@@ -14,35 +14,34 @@
 namespace dbg {
 
     [[noreturn]]
-    void
-    Diagnostic_FixedFmtString_function_name_exceeds_FMT_MAX_NAME__raise_the_capacity();
+    void Diagnostic_FixedFmtString_function_name_exceeds_FMT_MAX_NAME__raise_the_capacity();
 
     [[noreturn]]
-    void
-    Diagnostic_FixedFmtString_file_name_exceeds_FMT_MAX_NAME__raise_the_capacity();
+    void Diagnostic_FixedFmtString_file_name_exceeds_FMT_MAX_NAME__raise_the_capacity();
 
-    template <std::size_t N> struct FixedFmtString {
+    template <std::size_t N>
+    struct FixedFmtString {
         char fmt[N];
         std::uint32_t line;
-        char filename[FMT_MAX_NAME] { };
-        char function_name[FMT_MAX_NAME] { };
+        char filename[FMT_MAX_NAME]{};
+        char function_name[FMT_MAX_NAME]{};
 
-        consteval FixedFmtString(const char (&pFmt)[N],
-            std::source_location loc = std::source_location::current())
-            : line(loc.line())
-        {
+        consteval FixedFmtString(
+            const char (&pFmt)[N],
+            std::source_location loc = std::source_location::current()
+        )
+            : line(loc.line()) {
             std::ranges::copy_n(pFmt, N, fmt);
             copy_trunc<
-                &Diagnostic_FixedFmtString_file_name_exceeds_FMT_MAX_NAME__raise_the_capacity>(
-                filename, loc.file_name());
+                &Diagnostic_FixedFmtString_file_name_exceeds_FMT_MAX_NAME__raise_the_capacity
+            >(filename, loc.file_name());
             copy_trunc<
-                &Diagnostic_FixedFmtString_function_name_exceeds_FMT_MAX_NAME__raise_the_capacity>(
-                function_name, loc.function_name());
+                &Diagnostic_FixedFmtString_function_name_exceeds_FMT_MAX_NAME__raise_the_capacity
+            >(function_name, loc.function_name());
         }
 
         template <auto OnOverflow>
-        consteval void copy_trunc(char (&dst)[FMT_MAX_NAME], const char* src)
-        {
+        consteval void copy_trunc(char (&dst)[FMT_MAX_NAME], const char* src) {
             std::size_t i = 0;
             while (src[i] != 0 && i < FMT_MAX_NAME - 1) {
                 dst[i] = src[i];
@@ -63,12 +62,11 @@ namespace dbg {
 
         consteval std::size_t size() const { return N; }
 
-        consteval std::string_view view() const
-        {
+        consteval std::string_view view() const {
             return std::string_view(fmt, size());
         }
     };
 
     template <std::size_t N>
     FixedFmtString(const char (&)[N]) -> FixedFmtString<N>;
-}
+} // namespace dbg
