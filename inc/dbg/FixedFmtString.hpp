@@ -7,9 +7,9 @@
 #include <source_location>
 #include <string_view>
 
-#ifndef FMT_MAX_NAME
-    #define FMT_MAX_NAME 128
-#endif
+#ifndef DBGLOG_FMT_MAX_NAME
+    #define DBGLOG_FMT_MAX_NAME 128
+#endif // !DBGLOG_FMT_MAX_NAME
 
 namespace dbg {
 
@@ -23,8 +23,8 @@ namespace dbg {
     struct FixedFmtString {
         char fmt[N];
         std::uint32_t line;
-        char filename[FMT_MAX_NAME]{};
-        char function_name[FMT_MAX_NAME]{};
+        char filename[DBGLOG_FMT_MAX_NAME]{};
+        char function_name[DBGLOG_FMT_MAX_NAME]{};
 
         consteval FixedFmtString(
             const char (&pFmt)[N],
@@ -41,9 +41,9 @@ namespace dbg {
         }
 
         template <auto OnOverflow>
-        consteval void copy_trunc(char (&dst)[FMT_MAX_NAME], const char* src) {
+        consteval void copy_trunc(char (&dst)[DBGLOG_FMT_MAX_NAME], const char* src) {
             std::size_t i = 0;
-            while (src[i] != 0 && i < FMT_MAX_NAME - 1) {
+            while (src[i] != 0 && i < DBGLOG_FMT_MAX_NAME - 1) {
                 dst[i] = src[i];
                 i++;
             }

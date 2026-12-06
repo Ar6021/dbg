@@ -7,14 +7,14 @@
 
 #if __has_include(<cxxabi.h>)
     #include <cxxabi.h>
-    #define CXX_DEMANGLE_AVAIL 1
+    #define DBGLOG_CXX_DEMANGLE_AVAIL 1
 #else
-    #define CXX_DEMANGLE_AVAIL 0
+    #define DBGLOG_CXX_DEMANGLE_AVAIL 0
 #endif
 
 namespace dbg {
     inline std::string getDemangledName(std::type_index pType) {
-#if CXX_DEMANGLE_AVAIL == 1
+#if DBGLOG_CXX_DEMANGLE_AVAIL == 1
         int status;
         std::unique_ptr<char, void (*)(void*)> demangled{
             abi::__cxa_demangle(pType.name(), nullptr, nullptr, &status),
@@ -25,6 +25,6 @@ namespace dbg {
         return demangledName;
 #else
         return std::string(pType.name());
-#endif
+#endif // DBGLOG_CXX_DEMANGLE_AVAIL
     }
 } // namespace dbg

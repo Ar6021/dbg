@@ -214,5 +214,4 @@ namespace dbg {
     }
 } // namespace dbg
 
-#undef TIE_CASE
 #undef DBGLOG_INTERNAL_PFR_TIES_NEEDED
