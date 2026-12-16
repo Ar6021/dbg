@@ -26,8 +26,8 @@ std::string fs(T val) {
     return std::string(buf);
 }
 
-void test_boolean_types() {
-    TestBlock t("Boolean Types");
+void test_boolean_types(TestSuite& suite) {
+    TestBlock t("Boolean Types", &suite);
     dbgprintf("bool: {} {}\n", true, false);
     t.check("bool: 1 0\n");
 
@@ -43,8 +43,8 @@ void test_boolean_types() {
     t.check("bool from int: " + NS(false) + " " + NS(true) + "\n");
 }
 
-void test_char_derivative_types() {
-    TestBlock t("Char Derivative Types");
+void test_char_derivative_types(TestSuite& suite) {
+    TestBlock t("Char Derivative Types", &suite);
 
     dbgprintf("char: {}\n", 'A');
     t.check("char: A\n");
@@ -54,8 +54,8 @@ void test_char_derivative_types() {
     t.check("schar: A\n");
 }
 
-void test_integral_types() {
-    TestBlock t("Integral Types");
+void test_integral_types(TestSuite& suite) {
+    TestBlock t("Integral Types", &suite);
 
     dbgprintf("short: {}\n", static_cast<short>(1));
     t.check("short: 1\n");
@@ -168,8 +168,8 @@ void test_integral_types() {
     t.check("(uint)-1: " + NS(nlui::max()) + "\n");
 }
 
-void test_fixed_width_integral_types() {
-    TestBlock t("Fixed width integral types");
+void test_fixed_width_integral_types(TestSuite& suite) {
+    TestBlock t("Fixed width integral types", &suite);
 
     dbgprintf("int16_t: {}\n", static_cast<std::int16_t>(1));
     t.check("int16_t: 1\n");
@@ -263,8 +263,8 @@ void test_fixed_width_integral_types() {
     t.check("ptrdiff_t max: " + NS(nlpd::max()) + "\n");
 }
 
-void test_floating_point_types() {
-    TestBlock t("Floating point types");
+void test_floating_point_types(TestSuite& suite) {
+    TestBlock t("Floating point types", &suite);
     dbgprintf("float: {}\n", std::numbers::pi_v<float>);
     t.check("float: 3.14159\n");
     dbgprintf("double: {}\n", std::numbers::pi_v<double>);
@@ -371,9 +371,10 @@ void test_floating_point_types() {
 }
 
 int main() {
-    test_boolean_types();
-    test_char_derivative_types();
-    test_integral_types();
-    test_fixed_width_integral_types();
-    test_floating_point_types();
+    TestSuite s("Primitive Types");
+    test_boolean_types(s);
+    test_char_derivative_types(s);
+    test_integral_types(s);
+    test_fixed_width_integral_types(s);
+    test_floating_point_types(s);
 }

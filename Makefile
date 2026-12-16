@@ -63,7 +63,6 @@ doc:
 	doxygen
 
 test:
-	$(MAKE) -C tests all
 	$(MAKE) -C tests test
 
 .PHONY : all rall run clean doc debug

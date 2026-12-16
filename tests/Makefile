@@ -8,6 +8,8 @@ BIN_DIR := bin
 SRCS    := $(wildcard *.test.cpp)
 BINS    := $(patsubst %.test.cpp,$(BIN_DIR)/%,$(SRCS))
 
+HEADERS := testsuite.hpp
+
 .PHONY: all test format clean
 
 all: $(BINS)
@@ -25,7 +27,7 @@ test: $(BINS)
 	done
 
 format:
-	$(CLANG_FORMAT) -i -style=file:$(FORMAT_STYLE) $(SRCS)
+	$(CLANG_FORMAT) -i -style=file:$(FORMAT_STYLE) $(SRCS) $(HEADERS)
 
 clean:
 	rm -rf $(BIN_DIR)
