@@ -24,11 +24,6 @@ dist/
 # library
 libs/
 
-# test files & folders
-*.test.*
-*.test.*/
-test/
-
 # ide & env files and folders
 .vscode/
 .cache/

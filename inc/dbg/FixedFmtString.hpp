@@ -41,16 +41,17 @@ namespace dbg {
         }
 
         template <auto OnOverflow>
-        consteval void copy_trunc(char (&dst)[DBGLOG_FMT_MAX_NAME], const char* src) {
+        consteval void
+        copy_trunc(char (&dst)[DBGLOG_FMT_MAX_NAME], const char* src) {
             std::size_t i = 0;
             while (src[i] != 0 && i < DBGLOG_FMT_MAX_NAME - 1) {
                 dst[i] = src[i];
                 i++;
             }
             if (src[i] != 0) {
-#ifndef REMOVE_EXPERIMENTAL
+#ifndef DBGLOG_NOERR_SILENT_TRUNC_NAMES
                 OnOverflow();
-#endif // !REMOVE_EXPERIMENTAL
+#endif // !DBGLOG_NOERR_SILENT_TRUNC_NAMES
                 dst[i - 5] = '[';
                 dst[i - 4] = '.';
                 dst[i - 3] = '.';

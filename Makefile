@@ -46,6 +46,8 @@ format:
 	@echo "Formatting headers in $(INCDIR)/..."
 	find $(INCDIR)/ -type f \( $(FMT_EXTENSIONS) \) \
 		! -name '*.gen.hpp' -exec $(FORMATTER) -i {} +
+	@echo "Formatting tests..."
+	$(MAKE) -C tests format
 	@echo "Formatting complete!"
 
 debug:
@@ -55,8 +57,13 @@ clean:
 	rm -rvf bin/
 	rm -rvf docs.tmp/
 	rm -rvf objs/
+	$(MAKE) -C tests clean
 
 doc:
 	doxygen
+
+test:
+	$(MAKE) -C tests all
+	$(MAKE) -C tests test
 
 .PHONY : all rall run clean doc debug

@@ -91,10 +91,12 @@ namespace dbg::predefined {
             std::visit(
                 Overloaded{
                     [&line](dbg::Style style) {
+#ifndef DBGLOG_RM_STYLE_FROM_PREDEF_STDOUT
                         auto fmtStr = styleToANSI(style);
                         if (fmtStr.has_value()) {
                             line += fmtStr.value();
                         }
+#endif // !DBGLOG_RM_STYLE_FROM_PREDEF_STDOUT
                     },
                     [&line](const std::string& s) { line += s; }
                 },
