@@ -25,46 +25,57 @@ namespace dbg {
         };
 
         template <class T, std::size_t... I>
-        consteval bool constructible_with(std::index_sequence<I...>) {
+        consteval bool is_constructible_with(std::index_sequence<I...>) {
             return requires { T{(static_cast<void>(I), Any{})...}; };
         }
 
         template <class T, std::size_t N>
-        inline constexpr bool constructible_with_n =
-            constructible_with<T>(std::make_index_sequence<N>{});
+        inline constexpr bool is_constructible_with_n =
+            is_constructible_with<T>(std::make_index_sequence<N>{});
 
         template <class T, std::size_t Low, std::size_t High>
-        consteval std::size_t search() {
+        consteval std::size_t max_initializer_count() {
             if constexpr (Low == High) {
                 return Low;
             }
             else {
                 constexpr auto Mid = Low + ((High - Low + 1) / 2);
-                if constexpr (constructible_with_n<T, Mid>) {
-                    return search<T, Mid, High>();
+                if constexpr (is_constructible_with_n<T, Mid>) {
+                    return max_initializer_count<T, Mid, High>();
                 }
                 else {
-                    return search<T, Low, Mid - 1>();
+                    return max_initializer_count<T, Low, Mid - 1>();
                 }
             }
         }
 
-        template <class T, std::size_t N = 64>
-        consteval std::size_t field_count() {
+        template<typename T, std::size_t Low, std::size_t High>
+        consteval std::size_t min_initializer_count() {
+            if constexpr (Low == High || is_constructible_with_n<T, Low>) {
+                return Low;
+            } else {
+                return min_initializer_count<T, Low + 1, High>();
+            }
+        }
+
+        template <class T, std::size_t MaxSlots = DBGLOG_INTERNAL_PFR_TIES_COUNT>
+        requires std::is_aggregate_v<T>
+        consteval std::size_t aggregate_field_count() {
             static_assert(
                 std::is_aggregate_v<T>,
                 "field_count requires an aggregate type."
             );
             static_assert(
-                !constructible_with_n<T, N + 1>,
-                "T has more than Max fields (raise Max)"
+                !is_constructible_with_n<T, MaxSlots + 1>,
+                "T has more than Max fields (raise MaxSlots)"
             );
-            return search<T, 0, N>();
+            return max_initializer_count<T, min_initializer_count<T, 0, MaxSlots>(), MaxSlots>();
         }
 
         template <class T>
-        constexpr auto tie_fields(const T& t) {
-            constexpr std::size_t N = field_count<T>();
+        requires std::is_aggregate_v<T>
+        constexpr auto aggregate_tie_fields(const T& t) {
+            constexpr std::size_t N = aggregate_field_count<T>();
             if constexpr (N == 0) {
                 return std::tie();
             }
@@ -76,8 +87,21 @@ namespace dbg {
             );
         }
 
+        // defined for function local types
+        // T is never constructed
+        template<class T>
+        union FakeStorage {
+            char dummy;
+            T value;
+            constexpr FakeStorage() : dummy{} {}
+            constexpr ~FakeStorage() {}
+        };
+
+        template<class T>
+        inline constexpr FakeStorage<T> fake_storage{};
+
         template <class T>
-        extern const T fake_object; // declared, never defined
+        inline constexpr const T& fake_object = fake_storage<T>.value;
 
         template <auto* P>
         consteval std::string_view name_from_pointer() {
@@ -100,7 +124,7 @@ namespace dbg {
         template <class T, std::size_t I>
         consteval std::string_view field_name() {
             return name_from_pointer<&std::get<I>(
-                tie_fields(fake_object<T>)
+                aggregate_tie_fields(fake_object<T>)
             )>();
         }
 #if defined(__clang__)
@@ -113,7 +137,7 @@ namespace dbg {
                 return std::array<std::string_view, sizeof...(I)>{
                     field_name<T, I>()...
                 };
-            }(std::make_index_sequence<field_count<T>()>{});
+            }(std::make_index_sequence<aggregate_field_count<T>()>{});
         }
 
         template <class T>
@@ -160,10 +184,15 @@ namespace dbg {
 
     template <class T>
     std::ostringstream& aggToString(std::ostringstream& oss, const T& v) {
-        if constexpr (std::convertible_to<const T&, std::string_view>) {
+        using Clean = std::remove_cvref_t<T>;
+
+        if constexpr (std::same_as<Clean, std::nullptr_t>) {
+            oss << "nullptr";
+        }
+        else if constexpr (std::convertible_to<const T&, std::string_view>) {
             oss << '"' << std::string_view(v) << '"';
         }
-        else if constexpr (std::same_as<T, bool>) {
+        else if constexpr (std::same_as<Clean, bool>) {
             if (v) {
                 oss << "true";
             }
@@ -171,7 +200,7 @@ namespace dbg {
                 oss << "false";
             }
         }
-        else if constexpr (std::ranges::range<T>) {
+        else if constexpr (std::ranges::range<Clean>) {
             oss << "[";
             auto first = true;
             for (const auto& e : v) {
@@ -183,18 +212,18 @@ namespace dbg {
             }
             oss << "]";
         }
-        else if constexpr (Aggregate<T>) {
+        else if constexpr (Aggregate<Clean>) {
             constexpr auto names = fieldNames<T>();
             oss << shortTypeName<T>() << " { ";
             [&]<std::size_t... I>(std::index_sequence<I...>) {
                 ((oss << (I ? ", " : "") << names[I] << ": ",
-                     aggToString(oss, std::get<I>(inner::tie_fields(v))),
+                     aggToString(oss, std::get<I>(inner::aggregate_tie_fields(v))),
                      void()),
                     ...);
             }(std::make_index_sequence<names.size()>{});
             oss << " }";
         }
-        else if constexpr (OStringStreamable<T>) {
+        else if constexpr (OStringStreamable<Clean>) {
             oss << v;
         }
         else {
