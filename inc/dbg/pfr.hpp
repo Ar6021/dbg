@@ -3,8 +3,10 @@
 #include "dbg/defs.hpp"
 
 #include <array>
+#include <bitset>
 #include <concepts>
 #include <cstddef>
+#include <optional>
 #include <ranges>
 #include <sstream>
 #include <string>
@@ -12,6 +14,7 @@
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 #define DBGLOG_INTERNAL_PFR_TIES_NEEDED
 #include "./pfr_ties.gen.hpp"
@@ -49,17 +52,20 @@ namespace dbg {
             }
         }
 
-        template<typename T, std::size_t Low, std::size_t High>
+        template <typename T, std::size_t Low, std::size_t High>
         consteval std::size_t min_initializer_count() {
             if constexpr (Low == High || is_constructible_with_n<T, Low>) {
                 return Low;
-            } else {
+            }
+            else {
                 return min_initializer_count<T, Low + 1, High>();
             }
         }
 
-        template <class T, std::size_t MaxSlots = DBGLOG_INTERNAL_PFR_TIES_COUNT>
-        requires std::is_aggregate_v<T>
+        template <
+            class T, std::size_t MaxSlots = DBGLOG_INTERNAL_PFR_TIES_COUNT
+        >
+            requires std::is_aggregate_v<T>
         consteval std::size_t aggregate_field_count() {
             static_assert(
                 std::is_aggregate_v<T>,
@@ -69,11 +75,13 @@ namespace dbg {
                 !is_constructible_with_n<T, MaxSlots + 1>,
                 "T has more than Max fields (raise MaxSlots)"
             );
-            return max_initializer_count<T, min_initializer_count<T, 0, MaxSlots>(), MaxSlots>();
+            return max_initializer_count<
+                T, min_initializer_count<T, 0, MaxSlots>(), MaxSlots
+            >();
         }
 
         template <class T>
-        requires std::is_aggregate_v<T>
+            requires std::is_aggregate_v<T>
         constexpr auto aggregate_tie_fields(const T& t) {
             constexpr std::size_t N = aggregate_field_count<T>();
             if constexpr (N == 0) {
@@ -89,15 +97,15 @@ namespace dbg {
 
         // defined for function local types
         // T is never constructed
-        template<class T>
+        template <class T>
         union FakeStorage {
             char dummy;
             T value;
-            constexpr FakeStorage() : dummy{} {}
-            constexpr ~FakeStorage() {}
+            constexpr FakeStorage() : dummy{} { }
+            constexpr ~FakeStorage() { }
         };
 
-        template<class T>
+        template <class T>
         inline constexpr FakeStorage<T> fake_storage{};
 
         template <class T>
@@ -157,6 +165,33 @@ namespace dbg {
             return pos == full.npos ? full : full.substr(pos + 2);
         }
 
+        template <typename T>
+        struct is_optional : std::false_type { };
+
+        template <typename T>
+        struct is_optional<std::optional<T>> : std::true_type { };
+
+        template <typename T>
+        inline constexpr bool is_optional_v = is_optional<T>::value;
+
+        template <typename T>
+        struct is_variant : std::false_type { };
+
+        template <typename... Ts>
+        struct is_variant<std::variant<Ts...>> : std::true_type { };
+
+        template <typename T>
+        inline constexpr bool is_variant_v = is_variant<T>::value;
+
+        template <typename T>
+        struct is_bitset : std::false_type { };
+
+        template <std::size_t N>
+        struct is_bitset<std::bitset<N>> : std::true_type { };
+
+        template <typename T>
+        inline constexpr bool is_bitset_v = is_bitset<T>::value;
+
     } // namespace inner
 
     template <class T, std::size_t I>
@@ -189,6 +224,28 @@ namespace dbg {
         if constexpr (std::same_as<Clean, std::nullptr_t>) {
             oss << "nullptr";
         }
+        // something for 'const char*' and 'const char* const'
+        // Clean = 'const char*' OR 'const char*'
+        // so, it IS pointer - check via is_pointer_v (1)
+        // remove pointer -> const char (2)
+        // remove const -> char (3)
+        // check that (4)
+        // phew???
+        else if constexpr (
+            std::is_pointer_v<Clean> && // 1
+            std::same_as< // to -> 4
+                std::remove_cv_t< // to -> 3
+                    std::remove_pointer_t<Clean> // 2
+                >, // 3
+            char> // 4
+        ) {
+            if (v == nullptr) {
+                oss << "nullptr";
+            }
+            else {
+                oss << '"' << v << '"';
+            }
+        }
         else if constexpr (std::convertible_to<const T&, std::string_view>) {
             oss << '"' << std::string_view(v) << '"';
         }
@@ -198,6 +255,43 @@ namespace dbg {
             }
             else {
                 oss << "false";
+            }
+        }
+        else if constexpr (std::same_as<Clean, std::byte>) {
+            oss << std::to_integer<unsigned int>(v);
+        }
+        else if constexpr (std::same_as<Clean, std::nullopt_t>) {
+            oss << "std::nullopt";
+        }
+        else if constexpr (inner::is_optional_v<Clean>) {
+            if (v) {
+                oss << "opt(";
+                aggToString(oss, *v);
+                oss << ")";
+            }
+            else {
+                oss << "std::nullopt";
+            }
+        }
+        else if constexpr (std::same_as<Clean, std::monostate>) {
+            oss << "std::monostate";
+        }
+        else if constexpr (inner::is_variant_v<Clean>) {
+            std::visit(
+                [&oss, &v](const auto& val) {
+                    oss << "var[" << v.index() << "](";
+                    aggToString(oss, val);
+                    oss << ")";
+                },
+                v
+            );
+        }
+        else if constexpr (inner::is_bitset_v<Clean>) {
+            if constexpr (Clean{}.size() == 0) {
+                oss << "bitset<0>{}";
+            }
+            else {
+                oss << "0b" << v.to_string();
             }
         }
         else if constexpr (std::ranges::range<Clean>) {
@@ -217,7 +311,9 @@ namespace dbg {
             oss << shortTypeName<T>() << " { ";
             [&]<std::size_t... I>(std::index_sequence<I...>) {
                 ((oss << (I ? ", " : "") << names[I] << ": ",
-                     aggToString(oss, std::get<I>(inner::aggregate_tie_fields(v))),
+                     aggToString(
+                         oss, std::get<I>(inner::aggregate_tie_fields(v))
+                     ),
                      void()),
                     ...);
             }(std::make_index_sequence<names.size()>{});
