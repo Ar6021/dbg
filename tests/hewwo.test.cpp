@@ -5,4 +5,6 @@ int main() {
 
     dbgprintf("Hewwo World!\n");
     t.check("Hewwo World!\n");
+
+    return t.status();
 }

@@ -377,4 +377,6 @@ int main() {
     test_integral_types(s);
     test_fixed_width_integral_types(s);
     test_floating_point_types(s);
+
+    return s.status();
 }

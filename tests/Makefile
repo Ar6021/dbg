@@ -1,5 +1,5 @@
 CXX      ?= g++
-CXXFLAGS ?= -std=c++20 -Wall -O2 -I../inc/
+CXXFLAGS ?= -std=c++20 -Wall -MMD -MP -O2 -I../inc/
 
 CLANG_FORMAT ?= clang-format
 FORMAT_STYLE := ../.clang-format
@@ -8,9 +8,13 @@ BIN_DIR := bin
 SRCS    := $(wildcard *.test.cpp)
 BINS    := $(patsubst %.test.cpp,$(BIN_DIR)/%,$(SRCS))
 
+DEPENDENCIES := $(BINS:=.d)
+
 HEADERS := testsuite.hpp
 
 .PHONY: all test format clean
+
+-include $(DEPENDENCIES)
 
 all: $(BINS)
 

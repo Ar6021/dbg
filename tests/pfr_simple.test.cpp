@@ -29,7 +29,8 @@ struct Vec2D {
 };
 
 struct CharOnlyTest {
-    char ch1 = 'Z', upcase = 'A', lowcase = 'a', digit = '1';
+    char ch;
+    char upcase = 'A', lowcase = 'a', digit = '1';
 };
 
 struct IntOnlyTest {
@@ -96,6 +97,7 @@ struct EmptyStdVectorTest {
 
 struct SameStdVectorTest {
     vec<int> vInt = vec<int>(3, 5);
+    vec<char> vCharEmpty = vec<char>(3);
     vec<char> vChar = vec<char>(3, 'A');
     vec<float> vFloat = vec<float>(3, 1.0f);
     vec<const char*> vCStr = vec<const char*>(3, "aA");
@@ -106,7 +108,7 @@ struct SameStdVectorTest {
 
 struct StdVectorTest {
     vec<int> vInt = {1, -2, 3};
-    vec<char> vChar = {'A', 'b', '1'};
+    vec<char> vChar = {0, 'A', 'b', '1'};
     vec<float> vFloat = {nl<float>::infinity(), -0.0f, nl<float>::quiet_NaN()};
     vec<const char*> vCStr = {"aC1", "bB2", nullptr, ""};
     vec<std::string> vStr = {"dE1", "eD2", ""};
@@ -130,6 +132,7 @@ struct EmptyStdOptionalTest {
 
 struct StdOptionalTest {
     opt<int> oInt = 1;
+    opt<char> oCharEmpty = char{};
     opt<char> oChar = 'A';
     opt<float> oFloat = 1.0f;
     opt<const char*> oCStr1 = "hello";
@@ -143,6 +146,7 @@ struct StdOptionalTest {
 
 struct EmptySingleStdVariantTest {
     var<int> rInt;
+    var<char> rCharEmpty{char{}};
     var<char> rChar{'A'};
     var<float> rFloat;
     var<const char*> rCStr;
@@ -156,6 +160,8 @@ struct EmptyMultiStdVariantTest {
 
     var<int, dummy> rInt1{1};
     var<dummy, int> rInt2{2};
+    var<char, dummy> rCharEmpty1{char{}};
+    var<dummy, char> rCharEmpty2{char{}};
     var<char, dummy> rChar1{'A'};
     var<dummy, char> rChar2{'b'};
     var<float, dummy> rFloat1{nl<float>::infinity()};
@@ -190,6 +196,7 @@ struct ValuedMonoStdVariantTest {
     using mono = std::monostate;
 
     var<mono, int> rInt{1};
+    var<mono, char> rCharEmpty{char{}};
     var<mono, char> rChar{'A'};
     var<mono, float> rFloat{1.0f};
     var<mono, const char*> rCStr1{nullptr};
@@ -205,6 +212,7 @@ struct StdVariantTest {
 
     tvar rMono{};
     tvar rInt{1};
+    tvar rCharEmpty{char{}};
     tvar rChar{'A'};
     tvar rFloat{nl<float>::quiet_NaN()};
     tvar rCStr1{nullptr};
@@ -239,7 +247,8 @@ void test_globals_primitive_pfr(TestSuite& ts) {
     t.check("<unreg>Vec2D { x: 0, y: 0 }\n");
     dbgprintf("{}\n", CharOnlyTest{});
     t.check(
-        "<unreg>CharOnlyTest { ch1: Z, upcase: A, lowcase: a, digit: 1 }\n"
+        "<unreg>CharOnlyTest { ch: '', upcase: 'A', lowcase: 'a', digit: '1' "
+        "}\n"
     );
     dbgprintf("{}\n", IntOnlyTest{});
     t.check("<unreg>IntOnlyTest { num1: 0, num2: 0, num3: -3 }\n");
@@ -250,7 +259,7 @@ void test_globals_primitive_pfr(TestSuite& ts) {
     dbgprintf("{}\n", DoubleOnlyTest{});
     t.check("<unreg>DoubleOnlyTest { x: inf, y: -0, z: nan }\n");
     dbgprintf("{}\n", MixedIntTest{});
-    t.check("<unreg>MixedIntTest { ch: a, si: 1, i: 2, li: 4, lli: 5 }\n");
+    t.check("<unreg>MixedIntTest { ch: 'a', si: 1, i: 2, li: 4, lli: 5 }\n");
     dbgprintf("{}\n", MixedFloatTest{});
     t.check(
         "<unreg>MixedFloatTest { xf: inf, yf: -0, zf: nan, xd: inf, yd: "
@@ -277,17 +286,19 @@ void test_globals_stdlib_vector_pfr(TestSuite& ts) {
     );
     dbgprintf("{}\n", SameStdVectorTest{});
     t.check(
-        "<unreg>SameStdVectorTest { vInt: [5, 5, 5], vChar: [A, A, A], vFloat: "
-        "[1, 1, 1], vCStr: [\"aA\", \"aA\", \"aA\"], vStr: [\"bB\", \"bB\", "
-        "\"bB\"], vSv: [\"cC\", \"cC\", \"cC\"], vV2d: [Vec2D { x: 1, y: 1 }, "
-        "Vec2D { x: 1, y: 1 }, Vec2D { x: 1, y: 1 }] }\n"
+        "<unreg>SameStdVectorTest { vInt: [5, 5, 5], vCharEmpty: ['', '', ''], "
+        "vChar: ['A', 'A', 'A'], vFloat: [1, 1, 1], vCStr: [\"aA\", \"aA\", "
+        "\"aA\"], vStr: [\"bB\", \"bB\", \"bB\"], vSv: [\"cC\", \"cC\", "
+        "\"cC\"], vV2d: [Vec2D { x: 1, y: 1 }, Vec2D { x: 1, y: 1 }, Vec2D { "
+        "x: 1, y: 1 }] }\n"
     );
     dbgprintf("{}\n", StdVectorTest{});
     t.check(
-        "<unreg>StdVectorTest { vInt: [1, -2, 3], vChar: [A, b, 1], vFloat: "
-        "[inf, -0, nan], vCStr: [\"aC1\", \"bB2\", nullptr, \"\"], vStr: "
-        "[\"dE1\", \"eD2\", \"\"], vSv: [\"xY1\", \"yX2\", \"\"], vV2d: [Vec2D "
-        "{ x: 0, y: 0 }, Vec2D { x: 0, y: 0 }, Vec2D { x: 1, y: -1 }] }\n"
+        "<unreg>StdVectorTest { vInt: [1, -2, 3], vChar: ['', 'A', 'b', '1'], "
+        "vFloat: [inf, -0, nan], vCStr: [\"aC1\", \"bB2\", nullptr, \"\"], "
+        "vStr: [\"dE1\", \"eD2\", \"\"], vSv: [\"xY1\", \"yX2\", \"\"], vV2d: "
+        "[Vec2D { x: 0, y: 0 }, Vec2D { x: 0, y: 0 }, Vec2D { x: 1, y: -1 }] "
+        "}\n"
     );
 }
 
@@ -301,9 +312,10 @@ void test_globals_stdlib_optional_pfr(TestSuite& ts) {
     );
     dbgprintf("{}\n", StdOptionalTest{});
     t.check(
-        "<unreg>StdOptionalTest { oInt: opt(1), oChar: opt(A), oFloat: opt(1), "
-        "oCStr1: opt(\"hello\"), oCStr2: opt(nullptr), oStr: opt(\"hello\"), "
-        "oSv: opt(\"hello\"), oV2d: opt(Vec2D { x: 1, y: 2 }) }\n"
+        "<unreg>StdOptionalTest { oInt: opt(1), oCharEmpty: opt(''), oChar: "
+        "opt('A'), oFloat: opt(1), oCStr1: opt(\"hello\"), oCStr2: "
+        "opt(nullptr), oStr: opt(\"hello\"), oSv: opt(\"hello\"), oV2d: "
+        "opt(Vec2D { x: 1, y: 2 }) }\n"
     );
 }
 
@@ -311,14 +323,16 @@ void test_globals_stdlib_variant_pfr(TestSuite& ts) {
     TestBlock t("Stdlib Global Variant Struct PFR", &ts);
     dbgprintf("{}\n", EmptySingleStdVariantTest{});
     t.check(
-        "<unreg>EmptySingleStdVariantTest { rInt: var[0](0), rChar: var[0](A), "
-        "rFloat: var[0](0), rCStr: var[0](nullptr), rStr: var[0](\"\"), rSv: "
-        "var[0](\"\"), rV2d: var[0](Vec2D { x: 0, y: 0 }) }\n"
+        "<unreg>EmptySingleStdVariantTest { rInt: var[0](0), rCharEmpty: "
+        "var[0](''), rChar: var[0]('A'), rFloat: var[0](0), rCStr: "
+        "var[0](nullptr), rStr: var[0](\"\"), rSv: var[0](\"\"), rV2d: "
+        "var[0](Vec2D { x: 0, y: 0 }) }\n"
     );
     dbgprintf("{}\n", EmptyMultiStdVariantTest{});
     t.check(
         "<unreg>EmptyMultiStdVariantTest { rInt1: var[0](1), rInt2: var[1](2), "
-        "rChar1: var[0](A), rChar2: var[1](b), rFloat1: var[0](inf), rFloat2: "
+        "rCharEmpty1: var[0](''), rCharEmpty2: var[1](''), rChar1: "
+        "var[0]('A'), rChar2: var[1]('b'), rFloat1: var[0](inf), rFloat2: "
         "var[1](nan), rCStr1: var[0](nullptr), rCStr2: var[1](nullptr), "
         "rCStr3: var[0](\"hello\"), rCStr4: var[1](\"hello\"), rStr1: "
         "var[0](\"what?\"), rStr2: var[1](\"yooo\"), rSv1: var[0](\"dead\"), "
@@ -334,16 +348,17 @@ void test_globals_stdlib_variant_pfr(TestSuite& ts) {
     );
     dbgprintf("{}\n", ValuedMonoStdVariantTest{});
     t.check(
-        "<unreg>ValuedMonoStdVariantTest { rInt: var[1](1), rChar: var[1](A), "
-        "rFloat: var[1](1), rCStr1: var[1](nullptr), rCStr2: "
-        "var[1](\"hello\"), rStr: var[1](\"str\"), rSv: var[1](\"sv\") }\n"
+        "<unreg>ValuedMonoStdVariantTest { rInt: var[1](1), rCharEmpty: "
+        "var[1](''), rChar: var[1]('A'), rFloat: var[1](1), rCStr1: "
+        "var[1](nullptr), rCStr2: var[1](\"hello\"), rStr: var[1](\"str\"), "
+        "rSv: var[1](\"sv\") }\n"
     );
     dbgprintf("{}\n", StdVariantTest{});
     t.check(
         "<unreg>StdVariantTest { rMono: var[0](std::monostate), rInt: "
-        "var[1](1), rChar: var[2](A), rFloat: var[3](nan), rCStr1: "
-        "var[4](nullptr), rCStr2: var[4](\"hello\"), rStr: var[5](\"str\"), "
-        "rSv: var[6](\"sv\") }\n"
+        "var[1](1), rCharEmpty: var[2](''), rChar: var[2]('A'), rFloat: "
+        "var[3](nan), rCStr1: var[4](nullptr), rCStr2: var[4](\"hello\"), "
+        "rStr: var[5](\"str\"), rSv: var[6](\"sv\") }\n"
     );
 }
 
@@ -373,4 +388,5 @@ int main() {
     test_globals_stdlib_variant_pfr(ts);
     test_globals_stdlib_bitset_pfr(ts);
     test_globals_stdlib_byte_pfr(ts);
+    return ts.status();
 }

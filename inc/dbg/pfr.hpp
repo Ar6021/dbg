@@ -19,6 +19,10 @@
 #define DBGLOG_INTERNAL_PFR_TIES_NEEDED
 #include "./pfr_ties.gen.hpp"
 
+#ifndef DBGLOG_PFR_STRING_MAX_PRINT
+    #define DBGLOG_PFR_STRING_MAX_PRINT 128
+#endif // !DBGLOG_PFR_STRING_MAX_PRINT
+
 namespace dbg {
 
     namespace inner {
@@ -192,6 +196,42 @@ namespace dbg {
         template <typename T>
         inline constexpr bool is_bitset_v = is_bitset<T>::value;
 
+        inline void
+        stream_escaped_char(std::ostringstream& oss, char ch, char quote) {
+            static constexpr char hex[] = "0123456789abcdef";
+            const auto uchval = static_cast<unsigned char>(ch);
+            if (ch == quote || ch == '\\') {
+                oss << '\\' << ch;
+            }
+            else if (ch == '\n') {
+                oss << "\\n";
+            }
+            else if (ch == '\r') {
+                oss << "\\r";
+            }
+            else if (ch == '\t') {
+                oss << "\\t";
+            }
+            else if (uchval < 0x20 || uchval == 0x7f) {
+                oss << "\\x" << hex[uchval >> 4] << hex[uchval & 0x0f];
+            }
+            else {
+                oss << ch;
+            }
+        }
+
+        inline void stream_escaped_string(
+            std::ostringstream& oss, std::string_view sv, char quote
+        ) {
+            oss << quote;
+            for (const auto c : sv.substr(0, DBGLOG_PFR_STRING_MAX_PRINT)) {
+                stream_escaped_char(oss, c, quote);
+            }
+            if (sv.length() > DBGLOG_PFR_STRING_MAX_PRINT) {
+                oss << "...";
+            }
+            oss << quote;
+        }
     } // namespace inner
 
     template <class T, std::size_t I>
@@ -224,6 +264,13 @@ namespace dbg {
         if constexpr (std::same_as<Clean, std::nullptr_t>) {
             oss << "nullptr";
         }
+        if constexpr (std::same_as<Clean, char>) {
+            oss << '\'';
+            if (v != 0) {
+                inner::stream_escaped_char(oss, v, '\'');
+            }
+            oss << '\'';
+        }
         // something for 'const char*' and 'const char* const'
         // Clean = 'const char*' OR 'const char*'
         // so, it IS pointer - check via is_pointer_v (1)
@@ -243,11 +290,11 @@ namespace dbg {
                 oss << "nullptr";
             }
             else {
-                oss << '"' << v << '"';
+                inner::stream_escaped_string(oss, v, '"');
             }
         }
         else if constexpr (std::convertible_to<const T&, std::string_view>) {
-            oss << '"' << std::string_view(v) << '"';
+            inner::stream_escaped_string(oss, v, '"');
         }
         else if constexpr (std::same_as<Clean, bool>) {
             if (v) {

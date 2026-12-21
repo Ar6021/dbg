@@ -135,6 +135,7 @@ private:
     std::string mname;
     int mtotaltests = 0;
     int mpassedtests = 0;
+    bool mpassthrough = false;
 
 private:
     void m_addTestStatus(bool pass) {
@@ -166,8 +167,11 @@ private:
     }
 
 public:
-    explicit TestSuite(const std::string& name) : mname(name) { }
+    explicit TestSuite(const std::string& name, bool passthrough = false)
+        : mname(name), mpassthrough(passthrough) { }
     ~TestSuite() { m_reportGroup(); }
+
+    int status() { return !(mpassedtests == mtotaltests); }
 
     TestSuite(const TestSuite&) = delete;
     TestSuite(TestSuite&&) = delete;
@@ -216,7 +220,10 @@ public:
         bool failImmediately = false
     )
         : mfailImmediately(failImmediately), mname(name),
-          mshadow(passthrough.value_or(suite == nullptr)), msuite(suite) { }
+          mshadow(passthrough.value_or(
+              suite != nullptr ? suite->mpassthrough : true
+          )),
+          msuite(suite) { }
 
     ~TestBlock() {
         if (mpassed != mtotal) {
@@ -231,6 +238,8 @@ public:
     TestBlock(TestBlock&&) = delete;
     TestBlock& operator=(const TestBlock&) = delete;
     TestBlock& operator=(TestBlock&&) = delete;
+
+    int status() { return !(mpassed == mtotal); }
 
     bool check(std::string_view oth) {
         if (mfailImmediately && (mpassed != mtotal)) {
